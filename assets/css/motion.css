@@ -45,6 +45,8 @@ html::after {
   position: fixed;
   inset: 0;
   z-index: 999;
+  display: grid;
+  place-items: center;
   pointer-events: none;
   background: var(--paper);
   transform: translateY(-101%);
@@ -53,6 +55,155 @@ html::after {
 
 .page-veil.is-covering {
   transform: translateY(0);
+}
+
+.page-veil-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.35s ease 0.28s, transform 0.35s ease 0.28s;
+}
+
+.page-veil.is-covering .page-veil-tip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.page-veil-flower {
+  display: inline-block;
+  color: var(--pink);
+  animation: loaderSpin 3.2s linear infinite;
+}
+
+/* ==========================================================================
+   01b. 首次进站全屏加载页 + 站内切页顶部进度条
+   ========================================================================== */
+
+.site-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--paper);
+  color: var(--ink);
+  transition: opacity 0.48s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0.48s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.site-loader.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.site-loader-box {
+  width: min(300px, 82vw);
+  text-align: center;
+}
+
+.site-loader-cat {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 14px;
+  color: var(--ink-2);
+  animation: loaderBob 1.9s ease-in-out infinite;
+}
+
+.site-loader-title {
+  margin: 0;
+  font-family: var(--font-serif, "Noto Serif SC", Georgia, serif);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.site-loader-en {
+  margin: 4px 0 22px;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.site-loader-track {
+  position: relative;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 65%, transparent);
+  overflow: hidden;
+}
+
+.site-loader-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--sky), var(--pink) 58%, var(--lilac));
+  transform: scaleX(0.08);
+  transform-origin: 0 50%;
+  transition: transform 0.22s ease-out;
+}
+
+.site-loader-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  color: var(--ink-3);
+  letter-spacing: 0.03em;
+}
+
+.site-loader-pct {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 1100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.nav-progress.is-on {
+  opacity: 1;
+}
+
+.nav-progress span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, var(--sky), var(--pink) 58%, var(--lilac));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes loaderBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes loaderSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 /* ==========================================================================
@@ -151,11 +302,29 @@ html::after {
 
 .motion img.is-fading {
   opacity: 0;
-  transition: opacity 0.8s var(--ease);
+  transition: opacity 0.45s var(--ease);
 }
 
 .motion img.is-fading.is-loaded {
   opacity: 1;
+}
+
+/* 图片加载中的呼吸感骨架占位：避免慢网下出现一整块空白 */
+.is-img-loading {
+  position: relative;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--line) 28%, var(--paper)) 25%,
+    color-mix(in srgb, var(--sky) 14%, var(--paper)) 50%,
+    color-mix(in srgb, var(--line) 28%, var(--paper)) 75%
+  );
+  background-size: 220% 100%;
+  animation: imgShimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes imgShimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
 }
 
 /* ==========================================================================
@@ -172,14 +341,20 @@ html::after {
 
 @media (prefers-reduced-motion: reduce) {
   html::after,
-  .page-veil {
+  .page-veil,
+  .site-loader {
     display: none !important;
+  }
+  .is-img-loading {
+    animation: none;
   }
 }
 
 @media print {
   html::after,
   .page-veil,
+  .site-loader,
+  .nav-progress,
   .read-bar {
     display: none !important;
   }

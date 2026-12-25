@@ -24,7 +24,147 @@
   if (!reduceMotion) root.classList.add("motion");
 
   /* ======================================================================
-     A. 翻页时那张纸
+     0. 首次进站的全屏进度加载页（每个浏览器会话只出现一次，带超时兜底）
+     ====================================================================== */
+
+  (function firstVisitLoader() {
+    if (reduceMotion) return;
+
+    var SESSION_KEY = "beata.loaded.v1";
+    var seen = false;
+    try {
+      seen = sessionStorage.getItem(SESSION_KEY) === "1";
+    } catch (e) {}
+    if (seen) return;
+
+    try {
+      sessionStorage.setItem(SESSION_KEY, "1");
+    } catch (e) {}
+
+    var loader = document.createElement("div");
+    loader.className = "site-loader";
+    loader.setAttribute("role", "status");
+    loader.setAttribute("aria-live", "polite");
+    loader.innerHTML =
+      '<div class="site-loader-box">' +
+        '<svg class="site-loader-cat" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+          '<path d="M6.5 9.5 6 5.6l3.3 1.8a7.4 7.4 0 0 1 5.4 0L18 5.6l-.5 3.9a5.4 5.4 0 1 1-11 0Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' +
+          '<circle cx="9.4" cy="11.6" r="1" fill="currentColor"/>' +
+          '<circle cx="14.6" cy="11.6" r="1" fill="currentColor"/>' +
+        '</svg>' +
+        '<p class="site-loader-title">世界正在展开</p>' +
+        '<p class="site-loader-en">So Am I.</p>' +
+        '<div class="site-loader-track"><span class="site-loader-fill" id="siteLoaderFill"></span></div>' +
+        '<div class="site-loader-meta">' +
+          '<span id="siteLoaderText">正在铺开纸页…</span>' +
+          '<span class="site-loader-pct" id="siteLoaderPct">15%</span>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(loader);
+
+    var fill = loader.querySelector("#siteLoaderFill");
+    var pctEl = loader.querySelector("#siteLoaderPct");
+    var textEl = loader.querySelector("#siteLoaderText");
+
+    var current = 15;
+    var target = 35;
+    var finished = false;
+    var rafId = null;
+
+    /* 统计首屏需要等待的图片（不卡在懒加载大图上） */
+    var eagerImgs = Array.prototype.slice.call(
+      document.querySelectorAll('img:not([loading="lazy"])')
+    ).filter(function (img) {
+      var st = window.getComputedStyle(img);
+      return st.display !== "none" && st.visibility !== "hidden";
+    });
+
+    var totalSteps = eagerImgs.length + 2; /* +1 字体就绪, +1 window.load */
+    var doneSteps = 0;
+
+    function bumpProgress(label) {
+      doneSteps = Math.min(totalSteps, doneSteps + 1);
+      var ratio = totalSteps > 0 ? doneSteps / totalSteps : 1;
+      target = Math.max(target, Math.min(96, Math.round(28 + ratio * 68)));
+      if (label && textEl && !finished) textEl.textContent = label;
+    }
+
+    eagerImgs.forEach(function (img) {
+      if (img.complete) {
+        bumpProgress("正在整理页面内容…");
+      } else {
+        var onImg = function () {
+          bumpProgress("正在搬来字体和小图…");
+        };
+        img.addEventListener("load", onImg, { once: true });
+        img.addEventListener("error", onImg, { once: true });
+      }
+    });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        bumpProgress("字迹已经干透了…");
+      });
+    } else {
+      bumpProgress();
+    }
+
+    function complete() {
+      if (finished) return;
+      finished = true;
+      target = 100;
+      if (textEl) textEl.textContent = "准备好了 ✿";
+    }
+
+    if (document.readyState === "complete") {
+      setTimeout(complete, 220);
+    } else {
+      window.addEventListener("load", function () {
+        bumpProgress("准备好了 ✿");
+        setTimeout(complete, 140);
+      }, { once: true });
+    }
+
+    /* 超时兜底：无论网络多慢，最多 3.8 秒一定放行，绝不卡死 */
+    var fallbackTimer = setTimeout(complete, 3800);
+
+    /* 缓慢自然推进，避免网慢时数字完全静止让人以为卡住 */
+    var trickleTimer = setInterval(function () {
+      if (!finished && target < 88) target += 4;
+    }, 360);
+
+    function tick() {
+      var diff = target - current;
+      current += Math.abs(diff) < 0.6 ? diff : diff * 0.16;
+      var shown = Math.min(100, Math.round(current));
+      if (fill) fill.style.transform = "scaleX(" + (shown / 100).toFixed(3) + ")";
+      if (pctEl) pctEl.textContent = shown + "%";
+
+      if (finished && shown >= 100) {
+        clearTimeout(fallbackTimer);
+        clearInterval(trickleTimer);
+        setTimeout(function () {
+          loader.classList.add("is-done");
+          setTimeout(function () {
+            if (loader.parentNode) loader.parentNode.removeChild(loader);
+          }, 520);
+        }, 160);
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    rafId = requestAnimationFrame(tick);
+
+    window.addEventListener("pagehide", function () {
+      if (rafId) cancelAnimationFrame(rafId);
+      clearTimeout(fallbackTimer);
+      clearInterval(trickleTimer);
+    });
+  })();
+
+  /* ======================================================================
+     A. 翻页时那张纸 + 站内切换顶部进度条
      ====================================================================== */
 
   (function pageSheet() {
@@ -33,9 +173,39 @@
     var veil = document.createElement("div");
     veil.className = "page-veil";
     veil.setAttribute("aria-hidden", "true");
+    veil.innerHTML =
+      '<div class="page-veil-tip">' +
+        '<span class="page-veil-flower" aria-hidden="true">✿</span>' +
+        '<span>正在展开下一页…</span>' +
+      '</div>';
     document.body.appendChild(veil);
 
+    var navBar = document.createElement("div");
+    navBar.className = "nav-progress";
+    navBar.setAttribute("aria-hidden", "true");
+    var navFill = document.createElement("span");
+    navBar.appendChild(navFill);
+    document.body.appendChild(navBar);
+
     var leaving = false;
+    var navTimer = null;
+
+    function startNavProgress() {
+      navBar.classList.add("is-on");
+      navFill.style.transform = "scaleX(0.28)";
+      var p = 0.28;
+      clearInterval(navTimer);
+      navTimer = setInterval(function () {
+        p = Math.min(0.92, p + (0.94 - p) * 0.14);
+        navFill.style.transform = "scaleX(" + p.toFixed(3) + ")";
+      }, 220);
+    }
+
+    function resetNavProgress() {
+      clearInterval(navTimer);
+      navBar.classList.remove("is-on");
+      navFill.style.transform = "scaleX(0)";
+    }
 
     /* 哪些链接不该拦截：锚点、外站、新窗口、下载、文件、原地跳转 */
     function notForUs(a) {
@@ -80,12 +250,13 @@
       var url = new URL(a.href, location.href);
       e.preventDefault();
       leaving = true;
+      startNavProgress();
       veil.classList.add("is-covering");
 
       /* 等纸盖满再走（和 CSS 里 0.3s 对齐） */
       setTimeout(function () {
         location.href = url.href;
-      }, 320);
+      }, 300);
     });
 
     /* 鼠标碰到链接就先悄悄下一份，点下去几乎不用等 */
@@ -124,11 +295,12 @@
       if (a) prefetch(a);
     });
 
-    /* 从浏览器缓存里回来（后退 / 前进）时，把纸收起来 */
+    /* 从浏览器缓存里回来（后退 / 前进）时，把纸和进度条收起来 */
     window.addEventListener("pageshow", function (e) {
       if (!e.persisted) return;
       leaving = false;
       veil.classList.remove("is-covering");
+      resetNavProgress();
     });
   })();
 
@@ -299,19 +471,32 @@
   })();
 
   /* ======================================================================
-     D2. 图片淡入（只处理要滚动才看到的图）
+     D2. 图片淡入 + 呼吸感骨架占位
      ====================================================================== */
 
   (function photoFade() {
     Array.prototype.forEach.call(
-      document.querySelectorAll('img[loading="lazy"]'),
+      document.querySelectorAll("main img, .hero img"),
       function (img) {
-        if (img.complete) return; /* 已经在缓存里，就别再淡一次 */
+        if (img.complete && img.naturalWidth > 0) return;
 
-        img.classList.add("is-fading");
+        var host = img.parentElement;
+        var addSkeleton =
+          host &&
+          !img.classList.contains("section-sticker") &&
+          !img.classList.contains("ip-illustration") &&
+          !img.classList.contains("night-ip-illustration");
+
+        if (img.getAttribute("loading") === "lazy") {
+          img.classList.add("is-fading");
+        }
+        if (addSkeleton) {
+          host.classList.add("is-img-loading");
+        }
 
         var done = function () {
           img.classList.add("is-loaded");
+          if (addSkeleton) host.classList.remove("is-img-loading");
         };
 
         img.addEventListener("load", done, { once: true });

@@ -314,20 +314,42 @@
           }
         });
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
+      /* 手机端窄屏上高板块容易触发不了 0.12，改成 0.01 并提前 100px 触发，彻底避免滚到空白 */
+      { rootMargin: "0px 0px 100px 0px", threshold: 0.01 }
     );
 
     revealEls.forEach(function (el) {
       io.observe(el);
     });
 
-    // 首屏里已经在视野内的，立刻显示，别让人干等
-    requestAnimationFrame(function () {
+    function sweepVisible() {
+      var vh = window.innerHeight || document.documentElement.clientHeight;
       revealEls.forEach(function (el) {
+        if (el.__revealSettled) return;
         var r = el.getBoundingClientRect();
-        if (r.top < window.innerHeight * 0.92) showReveal(el);
+        if (r.top < vh + 100 && r.bottom > -40) {
+          showReveal(el);
+          io.unobserve(el);
+        }
       });
-    });
+    }
+
+    // 首屏里已经在视野内的，立刻显示，别让人干等
+    requestAnimationFrame(sweepVisible);
+    // 兜底：快速滚动或横竖屏切换时再扫一遍，绝不留下看不见的板块
+    var sweepTick = false;
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (sweepTick) return;
+        sweepTick = true;
+        requestAnimationFrame(function () {
+          sweepTick = false;
+          sweepVisible();
+        });
+      },
+      { passive: true }
+    );
   } else {
     revealEls.forEach(function (el) {
       showReveal(el);
