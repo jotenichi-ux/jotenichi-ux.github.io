@@ -96,14 +96,48 @@
           '<span id="siteLoaderText">正在铺开纸页…</span>' +
           '<span class="site-loader-pct" id="siteLoaderPct">5%</span>' +
         '</div>' +
-        '<button type="button" class="site-loader-skip" id="siteLoaderSkip">网速有点慢，先直接进去看看 →</button>' +
+        '<p class="site-loader-chat" id="siteLoaderChat"></p>' +
       '</div>';
     document.body.appendChild(loader);
 
     var fill = loader.querySelector("#siteLoaderFill");
     var pctEl = loader.querySelector("#siteLoaderPct");
     var textEl = loader.querySelector("#siteLoaderText");
-    var skipBtn = loader.querySelector("#siteLoaderSkip");
+    var chatEl = loader.querySelector("#siteLoaderChat");
+
+    var isNight = root.getAttribute("data-theme") === "night";
+    var CHAT_LINES = isNight
+      ? [
+          "夜深了，网速好像也跟着慢了一点点。",
+          "沫沫在旁边打盹，我一个人慢慢搬照片呢。",
+          "不着急呀，夜里的时间本来就该慢一点。",
+          "趁这几秒发会儿呆吧，白天已经够忙了。",
+          "把最后一束月光搬进来，马上就好。",
+          "再等一小会儿，今晚的小世界马上亮起来。"
+        ]
+      : [
+          "别急别急，沫沫正在帮忙搬照片呢…",
+          "图片有点多，因为舍不得删掉任何一张。",
+          "趁现在深呼吸一下，等会慢慢逛～",
+          "偷偷整理一下桌面，马上就收拾好啦。",
+          "嘘，沫沫刚刚差点把一张照片踩歪了。",
+          "好东西总是值得多等几秒的，对吧？",
+          "再等一小会儿，这个小世界马上展开给你看。"
+        ];
+
+    var chatIdx = Math.floor(Math.random() * CHAT_LINES.length);
+    if (chatEl) chatEl.textContent = CHAT_LINES[chatIdx];
+
+    var chatTimer = setInterval(function () {
+      if (finished || !chatEl) return;
+      chatEl.classList.add("is-switching");
+      setTimeout(function () {
+        if (finished || !chatEl) return;
+        chatIdx = (chatIdx + 1) % CHAT_LINES.length;
+        chatEl.textContent = CHAT_LINES[chatIdx];
+        chatEl.classList.remove("is-switching");
+      }, 360);
+    }, 2600);
 
     var current = 5;
     var target = 8;
@@ -140,17 +174,13 @@
       if (finished) return;
       finished = true;
       target = 100;
+      clearInterval(chatTimer);
       if (textEl) textEl.textContent = "准备好了 ✿";
+      if (chatEl) {
+        chatEl.classList.remove("is-switching");
+        chatEl.textContent = isNight ? "亮灯啦，进来坐一会儿吧 ✿" : "都搬好啦，欢迎进来玩 ✿";
+      }
     }
-
-    if (skipBtn) {
-      skipBtn.addEventListener("click", complete);
-    }
-
-    /* 满 6 秒还在下载时，温和提示可提前进入 */
-    var skipTimer = setTimeout(function () {
-      if (!finished && skipBtn) skipBtn.classList.add("is-shown");
-    }, 6000);
 
     /* 用独立的 Image 对象强制并发下载并解码每一张图，彻底绕开 hidden / 懒加载限制 */
     pendingUrls.forEach(function (url) {
@@ -201,8 +231,8 @@
 
     updateProgress();
 
-    /* 最终兜底：防极端断网挂死，最多 35 秒一定放行 */
-    var fallbackTimer = setTimeout(complete, 35000);
+    /* 最终防断网兜底：最多 45 秒避免极端断网永久卡死 */
+    var fallbackTimer = setTimeout(complete, 45000);
 
     function tick() {
       var diff = target - current;
@@ -213,7 +243,7 @@
 
       if (finished && shown >= 100) {
         clearTimeout(fallbackTimer);
-        clearTimeout(skipTimer);
+        clearInterval(chatTimer);
         setTimeout(function () {
           loader.classList.add("is-done");
           root.classList.remove("is-loader-locked");
@@ -221,7 +251,7 @@
             if (loader.parentNode) loader.parentNode.removeChild(loader);
             emitReady();
           }, 420);
-        }, 160);
+        }, 220);
         return;
       }
       rafId = requestAnimationFrame(tick);
@@ -232,7 +262,7 @@
     window.addEventListener("pagehide", function () {
       if (rafId) cancelAnimationFrame(rafId);
       clearTimeout(fallbackTimer);
-      clearTimeout(skipTimer);
+      clearInterval(chatTimer);
       root.classList.remove("is-loader-locked");
     });
   })();
