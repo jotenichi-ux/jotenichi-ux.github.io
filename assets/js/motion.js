@@ -24,7 +24,7 @@
   if (!reduceMotion) root.classList.add("motion");
 
   /* ======================================================================
-     0. 全量预加载页：把当前页的所有图片和字体都加载完再进入，随后再弹出信封
+     0. 全量预加载页：强制把当前页所有图片（含隐藏卡片与横滑胶卷）和字体加载完再进入
      ====================================================================== */
 
   (function pagePreloader() {
@@ -41,27 +41,32 @@
       return;
     }
 
-    var SESSION_KEY = "beata.loaded.v2";
+    var SESSION_KEY = "beata.loaded.v3";
     var firstVisit = true;
     try {
       firstVisit = sessionStorage.getItem(SESSION_KEY) !== "1";
     } catch (e) {}
 
-    /* 把页面上所有图片都纳入预加载（把 lazy 改成 eager，避免滚到才开始下） */
+    /* 收集页面上每一张图片（哪怕在 hidden 容器或横滑列表里，也强制用 new Image() 拉取） */
     var allImgs = Array.prototype.slice.call(document.querySelectorAll("img"));
+    var pendingUrls = [];
+    var seenUrl = {};
+
     allImgs.forEach(function (img) {
       if (img.getAttribute("loading") === "lazy") {
-        img.setAttribute("loading", "eager");
+        img.removeAttribute("loading");
         img.loading = "eager";
       }
-    });
-
-    var pendingImgs = allImgs.filter(function (img) {
-      return !(img.complete && img.naturalWidth > 0);
+      var url = img.currentSrc || img.getAttribute("src") || img.src;
+      if (!url) return;
+      if (img.complete && img.naturalWidth > 0) return;
+      if (seenUrl[url]) return;
+      seenUrl[url] = 1;
+      pendingUrls.push(url);
     });
 
     /* 如果不是首次进站，且当前页所有图片都已经在缓存里，就不重复弹全屏加载页 */
-    if (!firstVisit && pendingImgs.length === 0 && document.readyState === "complete") {
+    if (!firstVisit && pendingUrls.length === 0 && document.readyState === "complete") {
       emitReady();
       return;
     }
@@ -89,33 +94,36 @@
         '<div class="site-loader-track"><span class="site-loader-fill" id="siteLoaderFill"></span></div>' +
         '<div class="site-loader-meta">' +
           '<span id="siteLoaderText">正在铺开纸页…</span>' +
-          '<span class="site-loader-pct" id="siteLoaderPct">8%</span>' +
+          '<span class="site-loader-pct" id="siteLoaderPct">5%</span>' +
         '</div>' +
+        '<button type="button" class="site-loader-skip" id="siteLoaderSkip">网速有点慢，先直接进去看看 →</button>' +
       '</div>';
     document.body.appendChild(loader);
 
     var fill = loader.querySelector("#siteLoaderFill");
     var pctEl = loader.querySelector("#siteLoaderPct");
     var textEl = loader.querySelector("#siteLoaderText");
+    var skipBtn = loader.querySelector("#siteLoaderSkip");
 
-    var current = 8;
-    var target = 12;
+    var current = 5;
+    var target = 8;
     var finished = false;
     var rafId = null;
 
-    var totalUnits = allImgs.length + 2; /* 所有图片 + 字体 + window.load */
-    var loadedImgs = allImgs.length - pendingImgs.length;
-    var doneUnits = loadedImgs;
+    var totalImgs = pendingUrls.length;
+    var loadedImgs = 0;
+    var totalUnits = totalImgs + 2; /* 所有未缓存图片 + 字体 + window.load */
+    var doneUnits = 0;
     var fontsDone = false;
     var winDone = document.readyState === "complete";
 
     function updateProgress() {
       var ratio = totalUnits > 0 ? doneUnits / totalUnits : 1;
-      target = Math.max(target, Math.min(98, Math.round(12 + ratio * 86)));
+      target = Math.max(target, Math.min(98, Math.round(8 + ratio * 90)));
 
       if (!finished && textEl) {
-        if (pendingImgs.length > 0 && loadedImgs < allImgs.length) {
-          textEl.textContent = "正在搬来照片和小图（" + loadedImgs + "/" + allImgs.length + "）…";
+        if (totalImgs > 0 && loadedImgs < totalImgs) {
+          textEl.textContent = "正在搬来照片和小图（" + loadedImgs + "/" + totalImgs + "）…";
         } else if (!fontsDone) {
           textEl.textContent = "正在等字迹干透…";
         } else {
@@ -123,7 +131,7 @@
         }
       }
 
-      if (loadedImgs >= allImgs.length && fontsDone && winDone) {
+      if (loadedImgs >= totalImgs && fontsDone && winDone) {
         complete();
       }
     }
@@ -135,18 +143,37 @@
       if (textEl) textEl.textContent = "准备好了 ✿";
     }
 
-    pendingImgs.forEach(function (img) {
+    if (skipBtn) {
+      skipBtn.addEventListener("click", complete);
+    }
+
+    /* 满 6 秒还在下载时，温和提示可提前进入 */
+    var skipTimer = setTimeout(function () {
+      if (!finished && skipBtn) skipBtn.classList.add("is-shown");
+    }, 6000);
+
+    /* 用独立的 Image 对象强制并发下载并解码每一张图，彻底绕开 hidden / 懒加载限制 */
+    pendingUrls.forEach(function (url) {
       var settled = false;
-      var onDone = function () {
+      var finishOne = function () {
         if (settled) return;
         settled = true;
         loadedImgs += 1;
         doneUnits += 1;
         updateProgress();
       };
-      img.addEventListener("load", onDone, { once: true });
-      img.addEventListener("error", onDone, { once: true });
-      if (img.complete) onDone();
+
+      var pre = new Image();
+      pre.onload = function () {
+        if (typeof pre.decode === "function") {
+          pre.decode().then(finishOne, finishOne);
+        } else {
+          finishOne();
+        }
+      };
+      pre.onerror = finishOne;
+      pre.src = url;
+      if (pre.complete && pre.naturalWidth > 0) finishOne();
     });
 
     if (document.fonts && document.fonts.ready) {
@@ -174,8 +201,8 @@
 
     updateProgress();
 
-    /* 防断网/单张图挂死兜底：最多等待 12 秒一定放行 */
-    var fallbackTimer = setTimeout(complete, 12000);
+    /* 最终兜底：防极端断网挂死，最多 35 秒一定放行 */
+    var fallbackTimer = setTimeout(complete, 35000);
 
     function tick() {
       var diff = target - current;
@@ -186,6 +213,7 @@
 
       if (finished && shown >= 100) {
         clearTimeout(fallbackTimer);
+        clearTimeout(skipTimer);
         setTimeout(function () {
           loader.classList.add("is-done");
           root.classList.remove("is-loader-locked");
@@ -193,7 +221,7 @@
             if (loader.parentNode) loader.parentNode.removeChild(loader);
             emitReady();
           }, 420);
-        }, 180);
+        }, 160);
         return;
       }
       rafId = requestAnimationFrame(tick);
@@ -204,6 +232,7 @@
     window.addEventListener("pagehide", function () {
       if (rafId) cancelAnimationFrame(rafId);
       clearTimeout(fallbackTimer);
+      clearTimeout(skipTimer);
       root.classList.remove("is-loader-locked");
     });
   })();
@@ -516,28 +545,8 @@
   })();
 
   /* ======================================================================
-     D2. 图片淡入（预加载页已提前加载完图片，这里仅兜底极少数后插入的图片）
+     D2. 图片已在全量预加载页提前拉取，不再人为隐藏图片透明度
      ====================================================================== */
-
-  (function photoFade() {
-    Array.prototype.forEach.call(
-      document.querySelectorAll('img[loading="lazy"]'),
-      function (img) {
-        if (img.complete) return;
-
-        img.classList.add("is-fading");
-
-        var done = function () {
-          img.classList.add("is-loaded");
-        };
-
-        img.addEventListener("load", done, { once: true });
-        img.addEventListener("error", done, { once: true });
-
-        if (img.complete) done();
-      }
-    );
-  })();
 
   /* ======================================================================
      收尾

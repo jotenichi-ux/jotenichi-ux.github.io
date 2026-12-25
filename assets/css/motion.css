@@ -173,6 +173,31 @@ html.is-loader-locked {
   color: var(--ink-2);
 }
 
+.site-loader-skip {
+  margin-top: 22px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.site-loader-skip.is-shown {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.site-loader-skip:hover {
+  color: var(--ink);
+  border-color: var(--sky);
+}
+
 .nav-progress {
   position: fixed;
   top: 0;
