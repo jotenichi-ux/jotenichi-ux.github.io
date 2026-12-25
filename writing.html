@@ -6,12 +6,18 @@
 <title>写作 · 世界正在展开</title>
 <meta name="description" content="Beata 写下的东西：生活随想、学习笔记、实习日记。">
 <meta name="theme-color" content="#fffdf8">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="写作 · 世界正在展开">
+<meta property="og:description" content="Beata 写下的东西：生活随想、学习笔记、实习日记。">
+<meta property="og:url" content="https://jotenichi-ux.github.io/writing.html">
+<meta property="og:image" content="https://jotenichi-ux.github.io/assets/images/home/beata-momo-day.webp">
 <link rel="preload" href="assets/fonts/noto-serif-sc-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/noto-serif-sc-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/fonts.css?v=20261103z1">
 <link rel="stylesheet" href="assets/css/style.css?v=20261225a">
 <link rel="stylesheet" href="assets/css/scrapbook.css?v=20261104i">
-<link rel="stylesheet" href="assets/css/motion.css?v=20261225d">
+<link rel="stylesheet" href="assets/css/motion.css?v=20261226a">
 <link rel="stylesheet" href="assets/css/readability.css?v=20261103z">
 <link rel="stylesheet" href="assets/css/breaks.css?v=20261103z">
 <link rel="stylesheet" href="assets/css/writing.css?v=20261104a">
@@ -79,7 +85,16 @@
 
     <p class="post-count reveal">8 篇 · 还有 3 篇在写</p>
 
-    <div class="post-list reveal">
+    <div class="filter-row reveal" id="writingFilter" role="group" aria-label="按分类筛选文章" style="margin-bottom:24px">
+      <button class="filter-btn is-active" type="button" data-filter="all" aria-pressed="true">全部</button>
+      <button class="filter-btn" type="button" data-filter="岁末来信" aria-pressed="false">岁末来信</button>
+      <button class="filter-btn" type="button" data-filter="成长随想" aria-pressed="false">成长随想</button>
+      <button class="filter-btn" type="button" data-filter="文字随想" aria-pressed="false">文字随想</button>
+      <button class="filter-btn" type="button" data-filter="实习复盘" aria-pressed="false">实习复盘</button>
+      <button class="filter-btn" type="button" data-filter="自述" aria-pressed="false">自述</button>
+    </div>
+
+    <div class="post-list reveal" id="postList">
       <a class="post-item" href="article-2026.html">
         <span class="post-date">2026 / 12</span>
         <div>
@@ -212,6 +227,6 @@
 </footer>
 
 <script src="assets/js/site.js?v=20261226a"></script>
-<script src="assets/js/motion.js?v=20261225d"></script>
+<script src="assets/js/motion.js?v=20261226a"></script>
 </body>
 </html>

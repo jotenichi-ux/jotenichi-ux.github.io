@@ -216,6 +216,53 @@ html.is-loader-locked {
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* ==========================================================================
+   01c. 轻巧回到顶部悬浮按钮（滚过一屏后柔和浮现）
+   ========================================================================== */
+
+.back-top-btn {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  z-index: 65;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(30, 35, 50, 0.08);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.back-top-btn.is-on {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.back-top-btn:hover {
+  color: var(--ink);
+  border-color: var(--sky);
+}
+
+.back-top-btn:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 3px;
+}
+
 @keyframes loaderBob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-5px); }
@@ -354,6 +401,7 @@ html.is-loader-locked {
   .page-veil,
   .site-loader,
   .nav-progress,
+  .back-top-btn,
   .read-bar {
     display: none !important;
   }

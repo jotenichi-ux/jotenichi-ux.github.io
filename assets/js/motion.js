@@ -579,6 +579,65 @@
      ====================================================================== */
 
   /* ======================================================================
+     E. 轻巧回到顶部悬浮按钮 + 写作页分类筛选
+     ====================================================================== */
+
+  (function backToTop() {
+    if (document.body.classList.contains("page-garden")) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "back-top-btn";
+    btn.setAttribute("aria-label", "回到顶部");
+    btn.setAttribute("title", "回到顶部");
+    btn.textContent = "↑";
+    document.body.appendChild(btn);
+
+    var ticking = false;
+    function check() {
+      ticking = false;
+      btn.classList.toggle("is-on", window.scrollY > 480);
+    }
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(check);
+      },
+      { passive: true }
+    );
+    btn.addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    });
+    check();
+  })();
+
+  (function writingFilter() {
+    var row = document.getElementById("writingFilter");
+    var list = document.getElementById("postList");
+    if (!row || !list) return;
+
+    var btns = Array.prototype.slice.call(row.querySelectorAll(".filter-btn"));
+    var items = Array.prototype.slice.call(list.querySelectorAll(".post-item"));
+
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var f = btn.getAttribute("data-filter");
+        btns.forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        items.forEach(function (item) {
+          var tagEl = item.querySelector(".post-tag");
+          var tag = tagEl ? tagEl.textContent.trim() : "";
+          item.style.display = f === "all" || tag === f ? "" : "none";
+        });
+      });
+    });
+  })();
+
+  /* ======================================================================
      收尾
      ====================================================================== */
 })();
