@@ -85,6 +85,10 @@ html::after {
    01b. 首次进站全屏加载页 + 站内切页顶部进度条
    ========================================================================== */
 
+html.is-loader-locked {
+  overflow: hidden;
+}
+
 .site-loader {
   position: fixed;
   inset: 0;
@@ -309,24 +313,6 @@ html::after {
   opacity: 1;
 }
 
-/* 图片加载中的呼吸感骨架占位：避免慢网下出现一整块空白 */
-.is-img-loading {
-  position: relative;
-  background: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--line) 28%, var(--paper)) 25%,
-    color-mix(in srgb, var(--sky) 14%, var(--paper)) 50%,
-    color-mix(in srgb, var(--line) 28%, var(--paper)) 75%
-  );
-  background-size: 220% 100%;
-  animation: imgShimmer 1.5s ease-in-out infinite;
-}
-
-@keyframes imgShimmer {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
-
 /* ==========================================================================
    06. 按钮：按下去的手感
    ========================================================================== */
@@ -344,9 +330,6 @@ html::after {
   .page-veil,
   .site-loader {
     display: none !important;
-  }
-  .is-img-loading {
-    animation: none;
   }
 }
 

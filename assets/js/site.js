@@ -755,7 +755,21 @@
       seen = localStorage.getItem(KEY) === "1";
     } catch (e) {}
     if (!seen || /[?&]letter=1\b/.test(location.search)) {
-      setTimeout(showLetter, reduce ? 0 : 520);
+      var letterShown = false;
+      var runShowLetter = function () {
+        if (letterShown) return;
+        letterShown = true;
+        setTimeout(showLetter, reduce ? 0 : 260);
+      };
+      if (window.__beataPageReady) {
+        runShowLetter();
+      } else {
+        window.addEventListener("beata:ready", runShowLetter, { once: true });
+        /* 兜底：若页面未启用加载页，180ms 后照常弹出 */
+        setTimeout(function () {
+          if (!window.__beataLoaderActive) runShowLetter();
+        }, 180);
+      }
     }
   })();
 
